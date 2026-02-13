@@ -1,0 +1,9 @@
+{
+  "name": "bun-server",
+  "type": "module",
+  "dependencies": {
+    "hono": "^4",
+    "postgres": "^3",
+    "prom-client": "^15"
+  }
+}

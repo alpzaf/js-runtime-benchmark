@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: "node-server"
+    static_configs:
+      - targets: ["node-server:3001"]
+    metrics_path: /metrics
+
+  - job_name: "bun-server"
+    static_configs:
+      - targets: ["bun-server:3002"]
+    metrics_path: /metrics
+
+  - job_name: "deno-server"
+    static_configs:
+      - targets: ["deno-server:3003"]
+    metrics_path: /metrics
+
+  - job_name: "cadvisor"
+    static_configs:
+      - targets: ["cadvisor:8080"]
