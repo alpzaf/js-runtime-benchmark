@@ -7,4 +7,5 @@ RUN cd apps/node-server && npm install
 COPY shared/ ./shared/
 COPY apps/node-server/ ./apps/node-server/
 EXPOSE 3001
-CMD ["node", "--import", "tsx", "apps/node-server/src/index.ts"]
+WORKDIR /app/apps/node-server
+CMD ["node", "--import", "tsx", "src/index.ts"]
