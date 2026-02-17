@@ -3,7 +3,9 @@ import http from "node:http";
 const DOCKER_SOCKET = "/var/run/docker.sock";
 const PORT = 9101;
 
-function dockerRequest(path) {
+const STATS_TIMEOUT = 3000;
+
+function dockerRequest(path, timeout = 5000) {
   return new Promise((resolve, reject) => {
     const req = http.request(
       { socketPath: DOCKER_SOCKET, path, method: "GET" },
@@ -20,6 +22,9 @@ function dockerRequest(path) {
       }
     );
     req.on("error", reject);
+    req.setTimeout(timeout, () => {
+      req.destroy(new Error(`Timeout fetching ${path}`));
+    });
     req.end();
   });
 }
@@ -33,11 +38,12 @@ async function collectMetrics() {
     "# TYPE container_memory_working_set_bytes gauge",
   ];
 
-  for (const c of containers) {
-    const name = c.Names[0].replace(/^\//, "");
-    try {
+  const results = await Promise.allSettled(
+    containers.map(async (c) => {
+      const name = c.Names[0].replace(/^\//, "");
       const stats = await dockerRequest(
-        `/containers/${c.Id}/stats?stream=false`
+        `/containers/${c.Id}/stats?stream=false`,
+        STATS_TIMEOUT
       );
 
       const cpuSec = stats.cpu_stats.cpu_usage.total_usage / 1e9;
@@ -49,15 +55,15 @@ async function collectMetrics() {
         0;
       const workingSet = Math.max(0, memUsage - memCache);
 
-      lines.push(
-        `container_cpu_usage_seconds_total{name="${name}"} ${cpuSec}`
-      );
-      lines.push(
-        `container_memory_working_set_bytes{name="${name}"} ${workingSet}`
-      );
-    } catch {
-      // skip containers that disappear mid-collection
-    }
+      return [
+        `container_cpu_usage_seconds_total{name="${name}"} ${cpuSec}`,
+        `container_memory_working_set_bytes{name="${name}"} ${workingSet}`,
+      ];
+    })
+  );
+
+  for (const r of results) {
+    if (r.status === "fulfilled") lines.push(...r.value);
   }
 
   return lines.join("\n") + "\n";
