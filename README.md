@@ -22,7 +22,8 @@ docker compose up --build
 | Bun        | http://localhost:3002   |
 | Deno       | http://localhost:3003   |
 | Prometheus | http://localhost:9090   |
-| cAdvisor   | http://localhost:8080   |
+| Docker Stats Exporter | http://localhost:9101/metrics |
+| cAdvisor (Linux only) | http://localhost:8080   |
 
 Grafana credentials: admin / admin (anonymous read access enabled).
 
@@ -56,10 +57,21 @@ Results are saved as JSON in the `results/` directory.
 | Postgres       | 2.0  | 2048m  |
 | cAdvisor       | -    | 1000m  |
 
+## Container Metrics (Apple Silicon Support)
+
+By default, container CPU/memory metrics are collected via a lightweight **Docker Stats Exporter** that reads from the Docker socket API. This works on all platforms including Apple Silicon Macs.
+
+On Linux hosts, you can optionally enable **cAdvisor** for more detailed container metrics:
+
+```bash
+docker compose --profile cadvisor up
+```
+
 ## Architecture
 
 - **Hono** — shared HTTP framework across all runtimes
 - **postgres (postgresjs)** — universal Postgres driver (same API in Node/Bun/Deno)
 - **prom-client** — custom application metrics (no `collectDefaultMetrics` for cross-runtime compatibility)
-- **cAdvisor** — container CPU/RAM metrics (best-effort on macOS Docker Desktop)
+- **Docker Stats Exporter** — container CPU/RAM metrics via Docker socket API (works on all platforms)
+- **cAdvisor** — optional container metrics for Linux hosts (`--profile cadvisor`)
 - **Shared `createApp` factory** — all route/metrics logic lives in `/shared/createApp.ts`

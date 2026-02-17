@@ -87,6 +87,15 @@ services:
           cpus: "2.0"
           memory: 1024m
 
+  docker-stats-exporter:
+    build:
+      context: ./infra/docker-stats-exporter
+      dockerfile: Dockerfile
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "9101:9101"
+
   prometheus:
     image: prom/prometheus:latest
     volumes:
@@ -97,6 +106,7 @@ services:
       - node-server
       - bun-server
       - deno-server
+      - docker-stats-exporter
 
   grafana:
     image: grafana/grafana:latest
@@ -115,6 +125,8 @@ services:
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:latest
     privileged: true
+    profiles:
+      - cadvisor
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro

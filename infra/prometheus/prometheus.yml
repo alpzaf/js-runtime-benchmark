@@ -18,6 +18,10 @@ scrape_configs:
       - targets: ["deno-server:3003"]
     metrics_path: /metrics
 
+  - job_name: "docker-stats-exporter"
+    static_configs:
+      - targets: ["docker-stats-exporter:9101"]
+
   - job_name: "cadvisor"
     static_configs:
       - targets: ["cadvisor:8080"]
